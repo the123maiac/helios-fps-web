@@ -3,80 +3,491 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Helios FPS — Web</title>
-<style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:#fff}
-  #game{position:fixed;inset:0}
-  canvas{display:block}
-  .hud{position:fixed;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.8);z-index:5}
-  #crosshair{left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;opacity:.95}
-  #hitmarker{left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;color:#ffd24d;opacity:0}
-  #topLeft{left:16px;top:14px;font-size:15px;line-height:1.5}
-  #topRight{right:16px;top:14px;text-align:right;font-size:15px;line-height:1.5}
-  #killfeed{right:16px;top:64px;text-align:right;font-size:13px;opacity:.92;line-height:1.6}
-  #bottomLeft{left:16px;bottom:18px;width:min(280px,42vw)}
-  .barLabel{font-size:11px;letter-spacing:.12em;opacity:.85}
-  .bar{height:12px;background:rgba(10,14,28,.75);border:1px solid rgba(255,255,255,.25);border-radius:4px;overflow:hidden;margin:2px 0 8px}
-  .bar>div{height:100%;transition:width .15s}
-  #shieldFill{background:#4db2ff}#healthFill{background:#59f273}
-  #bottomRight{right:16px;bottom:18px;text-align:right}
-  #weapon{color:#e8bd63;font-size:17px}
-  #ammo{font-size:36px;font-weight:700}
-  #prompt{left:50%;bottom:14px;transform:translateX(-50%);font-size:13px;opacity:.9;white-space:nowrap}
-  #banner{left:50%;top:32%;transform:translate(-50%,-50%);font-size:min(54px,10vw);font-weight:800;color:#ffd24d}
-  #vignette{inset:0;background:radial-gradient(transparent 58%,rgba(38,26,12,.38)),linear-gradient(rgba(255,196,110,.06),transparent 32%)}
-  #damage{inset:0;background:radial-gradient(transparent 40%,rgba(220,20,20,.55));opacity:0;transition:opacity .1s}
-  #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:linear-gradient(rgba(30,24,12,.18),rgba(10,14,20,.42))}
-  #menuCard{background:rgba(24,20,14,.88);border:1px solid rgba(217,169,79,.65);border-radius:16px;padding:28px 34px;max-width:min(520px,92vw);text-align:center}
-  #menuCard h1{margin:0 0 4px;color:#e8bd63;letter-spacing:.06em}
-  .mapBtn{display:block;width:100%;margin:10px 0;padding:13px;font-size:17px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;cursor:pointer}
-  .mapBtn:hover,.mapBtn.sel{border-color:#e8bd63;background:rgba(217,169,79,.18)}
-  #quality button{margin:4px;padding:8px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;cursor:pointer}
-  #quality button.sel{border-color:#e8bd63;background:rgba(217,169,79,.25);color:#e8bd63}
-  .small{font-size:13px;opacity:.85;line-height:1.55}
-  #touch{position:fixed;inset:0;z-index:6;display:none;touch-action:none}
-  .tbtn{position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:12px;pointer-events:none}
-  #stick{left:6vw;bottom:12vh;width:110px;height:110px}
-  @media (pointer:coarse){#touch{display:block}#prompt{display:none}}
-</style>
+<title>HELIOS FPS — Ranked Arena &amp; Battle Royale</title>
+<link rel="stylesheet" href="./src/ui.css">
 <script type="importmap">
 {"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
 </script>
 </head>
-<body>
+<body class="screen-lobby">
+<!-- Live 3D WebGL Canvas Mount -->
 <div id="game"></div>
-<div class="hud" id="vignette"></div>
-<div class="hud" id="damage"></div>
-<div class="hud" id="crosshair">+</div>
-<div class="hud" id="hitmarker">✕</div>
-<div class="hud" id="topLeft"></div>
-<div class="hud" id="topRight"></div>
-<div class="hud" id="killfeed"></div>
-<div class="hud" id="bottomLeft">
-  <div class="barLabel">SHIELD</div><div class="bar"><div id="shieldFill"></div></div>
-  <div class="barLabel">HEALTH</div><div class="bar"><div id="healthFill"></div></div>
+
+<!-- Post FX / Damage Overlays -->
+<div class="hud-layer" id="vignette"></div>
+<div class="hud-layer" id="stormOverlay"></div>
+<div class="hud-layer" id="damageFlash"></div>
+<div class="hud-layer" id="shieldCrackFlash"></div>
+
+<!-- Pooled Floating Damage Numbers Layer -->
+<div id="dmgLayer" class="hud-layer"></div>
+
+<!-- Crosshair & Hitmarker -->
+<div class="hud-layer" id="crosshair" data-style="cross">
+  <svg class="xh xh-cross" viewBox="0 0 36 36" width="36" height="36">
+    <path d="M18 4v8M18 24v8M4 18h8M24 18h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="18" cy="18" r="1.7" fill="currentColor"/>
+  </svg>
+  <svg class="xh xh-dot" viewBox="0 0 24 24" width="24" height="24">
+    <circle cx="12" cy="12" r="3" fill="currentColor"/>
+  </svg>
+  <svg class="xh xh-chevron" viewBox="0 0 36 36" width="36" height="36">
+    <path d="M11 22l7-8 7 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="18" cy="14" r="1.6" fill="currentColor"/>
+  </svg>
+  <svg class="xh xh-ring" viewBox="0 0 36 36" width="36" height="36">
+    <circle cx="18" cy="18" r="8" fill="none" stroke="currentColor" stroke-width="1.9"/>
+    <circle cx="18" cy="18" r="1.6" fill="currentColor"/>
+  </svg>
 </div>
-<div class="hud" id="bottomRight"><div id="weapon"></div><div id="ammo"></div></div>
-<div class="hud" id="prompt">WASD move · Shift sprint · Space jump · Ctrl crouch · LMB fire · RMB ADS · R reload · E loot · 1–5 weapons · M menu</div>
-<div class="hud" id="banner"></div>
-<div id="touch">
-  <div class="tbtn" id="stick">MOVE</div>
-  <div class="tbtn" data-btn="fire" style="right:6vw;bottom:16vh;width:84px;height:84px">FIRE</div>
-  <div class="tbtn" data-btn="jump" style="right:22vw;bottom:8vh">JUMP</div>
-  <div class="tbtn" data-btn="ads" style="right:6vw;bottom:34vh">ADS</div>
-  <div class="tbtn" data-btn="reload" style="right:24vw;bottom:24vh">RELOAD</div>
+<div class="hud-layer" id="hitmarker">
+  <svg viewBox="0 0 40 40" width="40" height="40">
+    <path d="M8 8l7 7M32 8l-7 7M8 32l7-7M32 32l-7-7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+  </svg>
 </div>
-<div id="menu"><div id="menuCard">
-  <h1>HELIOS FPS</h1>
-  <div class="small">Choose your drop — original maps, bots, storm zone, loot tiers.</div>
-  <div id="maps"></div>
-  <div class="small" style="margin:8px 0 2px">Graphics quality</div>
-  <div id="quality"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div>
-  <div class="small">PC: WASD + mouse (click locks pointer) · Controller supported · Mobile: touch sticks/buttons, drag right side to aim</div>
-</div></div>
-<div id="err" style="position:fixed;left:8px;top:8px;z-index:99;color:#ff7766;font:13px monospace;white-space:pre-wrap;max-width:90vw"></div>
-<script>addEventListener('error',e=>{document.getElementById('err').textContent+='ERROR: '+(e.message||e.type)+' @ '+(e.filename||'')+':'+(e.lineno||'')+'\n';});
-addEventListener('unhandledrejection',e=>{document.getElementById('err').textContent+='REJECT: '+(e.reason&&e.reason.message||e.reason)+'\n';});</script>
+
+<!-- ===================================================================== -->
+<!-- IN-GAME HUD                                                           -->
+<!-- ===================================================================== -->
+<div id="hudRoot" class="screen-only" data-screen="playing">
+  <!-- Top Compass Tape -->
+  <div id="compassWrap">
+    <div id="compassTick"></div>
+    <div id="compassViewport">
+      <div id="compassStrip"></div>
+      <div id="compassPins"></div>
+    </div>
+    <div id="compassDeg">000</div>
+  </div>
+
+  <!-- Top-Left: Squad Chips & Telemetry -->
+  <div id="hudTopLeft">
+    <div id="telemetryPill" class="skew-pill">
+      <span id="hudRankChip" class="rank-mini">ST6</span>
+      <span id="hudFps">-- FPS</span>
+      <span id="hudPing">OFFLINE</span>
+    </div>
+    <div id="squadList"></div>
+  </div>
+
+  <!-- Top-Right: Minimap Radar + Match Counters + Killfeed -->
+  <div id="hudTopRight">
+    <div id="minimapWrap">
+      <canvas id="minimapCanvas" width="164" height="164"></canvas>
+      <div id="stormChip" class="skew-pill">
+        <span id="stormIcon"></span>
+        <span id="stormTimer">0:00</span>
+      </div>
+    </div>
+    <div id="matchCounters">
+      <div class="counter-pill skew-pill">
+        <span class="lbl">ALIVE</span>
+        <strong id="hudAlive">12</strong>
+      </div>
+      <div class="counter-pill skew-pill accent-gold">
+        <span class="lbl">ELIMS</span>
+        <strong id="hudKills">0</strong>
+      </div>
+    </div>
+    <div id="killfeed"></div>
+  </div>
+
+  <!-- Center-Top Announcement Banner & Spectate Pill -->
+  <div id="banner">
+    <div id="bannerTitle"></div>
+    <div id="bannerSub"></div>
+  </div>
+  <div id="spectatePill" class="hidden">
+    <span class="lbl">SPECTATING</span>
+    <strong id="spectateName">Teammate</strong>
+    <span class="hint">TAB Next · M Lobby</span>
+  </div>
+
+  <!-- Bottom-Left: Shield / HP Skewed Bars + Chat Toasts -->
+  <div id="hudBottomLeft">
+    <div id="hudChatFeed"></div>
+    <div class="vital-card">
+      <div class="vital-row">
+        <div class="vital-val shield-text" id="shieldText">50</div>
+        <div class="vital-bar shield-bar">
+          <div class="vital-ghost" id="shieldGhost"></div>
+          <div class="vital-fill" id="shieldFill"></div>
+        </div>
+        <span class="vital-tag">SHIELD</span>
+      </div>
+      <div class="vital-row">
+        <div class="vital-val hp-text" id="healthText">100</div>
+        <div class="vital-bar hp-bar">
+          <div class="vital-ghost" id="healthGhost"></div>
+          <div class="vital-fill" id="healthFill"></div>
+        </div>
+        <span class="vital-tag">HP</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-Right: Ammo, Consumables & 5-Slot Rarity Hotbar -->
+  <div id="hudBottomRight">
+    <div id="weaponMetaRow">
+      <div id="consumableRow">
+        <button type="button" class="cons-slot" id="consMed" data-cons="medkit" title="Use Medkit (Q)">
+          <span class="key-cap">Q</span>
+          <span class="cons-ico med-ico">+</span>
+          <span class="cons-cnt" id="consMedCnt">0</span>
+        </button>
+        <button type="button" class="cons-slot" id="consShield" data-cons="shield" title="Use Mini Shield (F)">
+          <span class="key-cap">F</span>
+          <span class="cons-ico shd-ico">&#9670;</span>
+          <span class="cons-cnt" id="consShieldCnt">0</span>
+        </button>
+      </div>
+      <div id="ammoBox" class="skew-pill">
+        <div id="weaponName">SIDEARM</div>
+        <div id="ammoNumbers">
+          <span id="ammoCurr">12</span><span class="ammo-sep">/</span><span id="ammoRes">48</span>
+        </div>
+        <div id="reloadBar"><div id="reloadFill"></div></div>
+      </div>
+    </div>
+    <div id="hotbar"></div>
+  </div>
+
+  <!-- Bottom Center Control Prompt -->
+  <div id="prompt">WASD Move · Shift Sprint · C/Ctrl Slide · RMB ADS · R Reload · Z Ping · B Emote · Q/F Heal · M Menu</div>
+
+  <!-- Quick-Chat / Emote Wheel (B key) -->
+  <div id="emoteWheel" class="hidden">
+    <div class="wheel-center">QUICK<br>CHAT<br><small>ESC</small></div>
+    <div id="wheelSlots"></div>
+  </div>
+
+  <!-- Mobile Touch Controls (preserved IDs for game.js) -->
+  <div id="touch">
+    <div class="tbtn" id="stick">MOVE</div>
+    <div class="tbtn" data-btn="fire" style="right:6vw;bottom:16vh;width:84px;height:84px">FIRE</div>
+    <div class="tbtn" data-btn="jump" style="right:22vw;bottom:8vh">JUMP</div>
+    <div class="tbtn" data-btn="ads" style="right:6vw;bottom:34vh">ADS</div>
+    <div class="tbtn" data-btn="reload" style="right:24vw;bottom:24vh">RELOAD</div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- FORTNITE-INSPIRED LOBBY (LIVE 3D HERO PEDESTAL BEHIND)                -->
+<!-- ===================================================================== -->
+<div id="lobbyRoot" class="screen-only" data-screen="lobby">
+  <!-- Top Nav Bar -->
+  <header id="topNav">
+    <div class="brand-skew">
+      <span class="brand-bolt">&#9889;</span>
+      <span class="brand-title">HELIOS</span>
+      <span class="brand-sub">FPS</span>
+    </div>
+    <nav id="navTabs">
+      <button type="button" class="nav-tab active" data-tab="play">PLAY</button>
+      <button type="button" class="nav-tab" data-tab="ranked">RANKED</button>
+      <button type="button" class="nav-tab" data-tab="locker">LOCKER</button>
+      <button type="button" class="nav-tab" data-tab="party">PARTY</button>
+      <button type="button" class="nav-tab" data-tab="leaderboard">LEADERBOARD</button>
+      <button type="button" class="nav-tab" data-tab="settings">SETTINGS</button>
+    </nav>
+    <div id="navRight">
+      <div id="serverBadge" class="status-pill offline">
+        <span class="dot"></span>
+        <span id="serverStatusText">OFFLINE RANKED</span>
+      </div>
+      <div id="navRankCard" class="rank-pill">
+        <span id="navRankBadge" class="rank-hex">ST6</span>
+        <div class="rank-meta">
+          <div id="navPlayerName">PLAYER</div>
+          <div id="navEloText">0 ELO</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Hero Nametag above 3D Pedestal Center -->
+  <div id="heroPlate">
+    <span id="heroRankTag" class="rank-mini">ST6</span>
+    <span id="heroName">PLAYER</span>
+    <span id="heroPartyTag" class="hidden"></span>
+  </div>
+
+  <!-- TAB: PLAY (Center stays wide open for the live 3D hero!) -->
+  <section class="lobby-tab active" data-panel="play">
+    <div class="play-left-stack">
+      <div class="glass-panel">
+        <div class="panel-eyebrow">GAME MODE</div>
+        <div id="modePills" class="mode-grid">
+          <button type="button" class="mode-btn sel" data-mode="br">
+            <strong>SOLO BR</strong><span>12 Players · Storm</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="duos">
+            <strong>DUOS / SQUAD</strong><span>Team Up · Pings</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="duel">
+            <strong>1V1 DUEL</strong><span>Ranked First Blood</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="ffa">
+            <strong>FFA ARENA</strong><span>Fast Respawns</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-panel">
+        <div class="panel-eyebrow">DROP ISLAND</div>
+        <div id="mapCards" class="map-stack"></div>
+      </div>
+
+      <div class="glass-panel party-mini">
+        <div class="panel-eyebrow-row">
+          <span class="panel-eyebrow">SQUAD PARTY</span>
+          <span id="miniRoomCode" class="code-chip hidden">----</span>
+        </div>
+        <div id="miniPartyList" class="mini-party-list"></div>
+        <div class="mini-party-actions">
+          <button type="button" class="btn-sec" id="miniCreateBtn">CREATE ROOM</button>
+          <button type="button" class="btn-sec" id="miniCopyBtn">COPY INVITE</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="play-cta-dock">
+      <div id="rankProgressMini" class="glass-panel">
+        <div class="rpm-head">
+          <span id="rpmBadge" class="rank-mini">ST6</span>
+          <span id="rpmName">Steel VI</span>
+          <strong id="rpmElo">0 / 200</strong>
+        </div>
+        <div class="elo-bar"><div id="rpmFill"></div></div>
+      </div>
+      <div id="lobbyTip" class="lobby-tip">PC: Click to lock pointer · Mobile &amp; Gamepad ready</div>
+      <button type="button" id="playCtaBtn" class="cta-gold">
+        <span id="playCtaLabel">PLAY!</span>
+        <small id="playCtaSub">SOLO BR · NEON HARBOR</small>
+      </button>
+    </div>
+  </section>
+
+  <!-- TAB: RANKED (MCPVP ST6 -> HT1 12-Tier Ladder) -->
+  <section class="lobby-tab" data-panel="ranked">
+    <div class="glass-modal wide-panel">
+      <div class="modal-head">
+        <h2>RANKED PROGRESSION · ST6 &#8594; HT1</h2>
+        <span class="sub-tag">MCPVP-Style Competitive Tier Ladder</span>
+      </div>
+      <div class="ranked-stats-row">
+        <div class="stat-box hero-tier-box">
+          <div id="rankedBigBadge" class="rank-hex lg">ST6</div>
+          <div>
+            <div class="stat-lbl">CURRENT RANK</div>
+            <div id="rankedTierName" class="stat-val">Steel VI</div>
+            <div id="rankedEloDetail" class="stat-sub">0 ELO · Peak 0</div>
+          </div>
+        </div>
+        <div class="stat-box"><div class="stat-lbl">BR ELO</div><div id="statBrElo" class="stat-val">0</div></div>
+        <div class="stat-box"><div class="stat-lbl">1V1 DUEL ELO</div><div id="statDuelElo" class="stat-val">0</div></div>
+        <div class="stat-box"><div class="stat-lbl">WINS</div><div id="statWins" class="stat-val">0</div></div>
+        <div class="stat-box"><div class="stat-lbl">K / D</div><div id="statKd" class="stat-val">0.00</div></div>
+        <div class="stat-box"><div class="stat-lbl">MATCHES</div><div id="statMatches" class="stat-val">0</div></div>
+      </div>
+      <div class="elo-bar lg"><div id="rankedBarFill"></div></div>
+      <div id="rankedNextHint" class="ranked-next-hint"></div>
+      <div id="tierLadderGrid" class="tier-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB: LOCKER (Live 3D Character Customization) -->
+  <section class="lobby-tab" data-panel="locker">
+    <div class="glass-panel side-panel">
+      <div class="panel-eyebrow">LOCKER · LIVE PREVIEW</div>
+      <div class="field-group">
+        <label for="playerNameInput">CALLSIGN</label>
+        <input id="playerNameInput" type="text" maxlength="16" placeholder="PLAYER">
+      </div>
+      <div class="field-group">
+        <label>ARMOR SKIN</label>
+        <div id="skinSwatches" class="swatch-grid"></div>
+      </div>
+      <div class="field-group">
+        <label>VISOR GLOW</label>
+        <div id="visorSwatches" class="swatch-grid"></div>
+      </div>
+      <div class="field-group">
+        <label>TRACER TRAIL</label>
+        <div id="trailSwatches" class="swatch-grid"></div>
+      </div>
+      <div class="field-group">
+        <label>CROSSHAIR STYLE</label>
+        <div id="crosshairPicker" class="pill-row">
+          <button type="button" data-xh="cross">CROSS</button>
+          <button type="button" data-xh="dot">DOT</button>
+          <button type="button" data-xh="chevron">CHEV</button>
+          <button type="button" data-xh="ring">RING</button>
+        </div>
+      </div>
+      <button type="button" class="btn-sec full" id="saveLockerBtn">SAVE LOOK</button>
+    </div>
+  </section>
+
+  <!-- TAB: PARTY (Room Codes, Invite Links, Ready Up, Bot Backfill) -->
+  <section class="lobby-tab" data-panel="party">
+    <div class="glass-modal party-modal">
+      <div class="modal-head">
+        <h2>PLAY WITH FRIENDS</h2>
+        <span id="partyConnState" class="sub-tag">Offline Ranked Fallback</span>
+      </div>
+      <div class="party-split">
+        <div class="party-col">
+          <div class="panel-eyebrow">HOST OR JOIN ROOM</div>
+          <button type="button" class="cta-blue full" id="createRoomBtn">CREATE PARTY ROOM</button>
+          <div class="join-row">
+            <input id="joinCodeInput" type="text" maxlength="4" placeholder="CODE" autocomplete="off">
+            <button type="button" class="btn-sec" id="joinRoomBtn">JOIN</button>
+          </div>
+          <div id="roomInfoBox" class="room-info hidden">
+            <div class="room-code-big">
+              <span class="lbl">ROOM CODE</span>
+              <strong id="partyRoomCode">----</strong>
+            </div>
+            <div class="room-btns">
+              <button type="button" class="btn-sec" id="copyInviteBtn">COPY ?ROOM LINK</button>
+              <button type="button" class="btn-danger" id="leaveRoomBtn">LEAVE</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>FILL WITH RANKED BOTS</label>
+            <label class="toggle-row">
+              <input id="fillBotsToggle" type="checkbox" checked>
+              <span>Backfill empty slots to full lobby</span>
+            </label>
+          </div>
+          <div class="party-action-row">
+            <button type="button" class="btn-sec" id="readyToggleBtn">READY UP</button>
+            <button type="button" class="cta-gold sm" id="hostStartBtn">START MATCH</button>
+          </div>
+        </div>
+        <div class="party-col">
+          <div class="panel-eyebrow">PARTY ROSTER</div>
+          <div id="partyRoster" class="party-roster"></div>
+          <div class="panel-eyebrow" style="margin-top:12px">PARTY CHAT</div>
+          <div id="partyChatLog" class="chat-log"></div>
+          <div class="chat-input-row">
+            <input id="partyChatInput" type="text" maxlength="90" placeholder="Say hi to your squad...">
+            <button type="button" class="btn-sec" id="partyChatSendBtn">SEND</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: LEADERBOARD -->
+  <section class="lobby-tab" data-panel="leaderboard">
+    <div class="glass-modal wide-panel">
+      <div class="modal-head">
+        <h2>GLOBAL RANKED LEADERBOARD</h2>
+        <button type="button" class="btn-sec" id="refreshLbBtn">REFRESH</button>
+      </div>
+      <div id="lbSubtitle" class="sub-note">Top competitors ranked from ST6 to HT1.</div>
+      <div class="lb-table-wrap">
+        <table id="lbTable">
+          <thead>
+            <tr><th>#</th><th>PLAYER</th><th>RANK</th><th>ELO</th><th>WINS</th><th>K/D</th></tr>
+          </thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: SETTINGS -->
+  <section class="lobby-tab" data-panel="settings">
+    <div class="glass-modal settings-modal">
+      <div class="modal-head">
+        <h2>SETTINGS</h2>
+        <span class="sub-tag">Saved automatically</span>
+      </div>
+      <div class="settings-grid">
+        <div class="field-group">
+          <label>MOUSE SENSITIVITY <span id="valSens">1.00</span></label>
+          <input id="setSens" type="range" min="0.2" max="3.0" step="0.05" value="1.0">
+        </div>
+        <div class="field-group">
+          <label>ADS SENSITIVITY <span id="valAdsSens">0.65</span></label>
+          <input id="setAdsSens" type="range" min="0.2" max="1.5" step="0.05" value="0.65">
+        </div>
+        <div class="field-group">
+          <label>FIELD OF VIEW <span id="valFov">75&#176;</span></label>
+          <input id="setFov" type="range" min="65" max="105" step="1" value="75">
+        </div>
+        <div class="field-group">
+          <label>MASTER VOLUME <span id="valVol">70%</span></label>
+          <input id="setVol" type="range" min="0" max="1" step="0.05" value="0.7">
+        </div>
+        <div class="field-group">
+          <label>GRAPHICS QUALITY</label>
+          <div id="quality" class="pill-row">
+            <button type="button" data-q="low">LOW</button>
+            <button type="button" data-q="medium">MEDIUM</button>
+            <button type="button" data-q="high">HIGH</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>DISPLAY</label>
+          <label class="toggle-row">
+            <input id="setShowFps" type="checkbox" checked>
+            <span>Show FPS &amp; Ping telemetry pill</span>
+          </label>
+        </div>
+        <div class="field-group span-2">
+          <label for="setServerUrl">MULTIPLAYER SERVER URL (optional custom ws://host:8080/ws)</label>
+          <div class="join-row">
+            <input id="setServerUrl" type="text" placeholder="Auto (same host /ws)">
+            <button type="button" class="btn-sec" id="reconnectBtn">CONNECT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===================================================================== -->
+<!-- POST-MATCH SUMMARY (VICTORY ROYALE + RANK ELO DELTA)                  -->
+<!-- ===================================================================== -->
+<div id="summaryRoot" class="screen-only" data-screen="gameover">
+  <div id="summaryCard" class="summary-card">
+    <div id="summaryCrown" class="summary-crown">VICTORY ROYALE</div>
+    <div id="summaryPlace" class="summary-place">#1 OF 12</div>
+    <div class="summary-kpis">
+      <div class="kpi"><span class="lbl">ELIMS</span><strong id="sumKills">0</strong></div>
+      <div class="kpi"><span class="lbl">DAMAGE</span><strong id="sumDmg">0</strong></div>
+      <div class="kpi"><span class="lbl">PLACEMENT</span><strong id="sumPlacement">#1</strong></div>
+    </div>
+    <div id="sumRankCard" class="sum-rank-card">
+      <div id="sumRankBadge" class="rank-hex lg">ST6</div>
+      <div class="sum-rank-info">
+        <div class="sum-rank-top">
+          <span id="sumRankName">Steel VI</span>
+          <span id="sumPromoTag" class="promo-tag hidden">RANK UP!</span>
+          <strong id="sumDelta" class="delta pos">+0 ELO</strong>
+        </div>
+        <div class="elo-bar lg"><div id="sumEloFill"></div></div>
+        <div id="sumEloText" class="stat-sub">0 / 200 ELO</div>
+      </div>
+    </div>
+    <div class="summary-actions">
+      <button type="button" id="rematchBtn" class="cta-gold">PLAY AGAIN</button>
+      <button type="button" id="returnLobbyBtn" class="btn-sec lg">RETURN TO LOBBY</button>
+    </div>
+  </div>
+</div>
+
+<!-- Error Toast -->
+<div id="uiToast" class="hidden"></div>
+<div id="err"></div>
+<script>
+addEventListener('error',e=>{const el=document.getElementById('err');if(el)el.textContent+='ERROR: '+(e.message||e.type)+' @ '+(e.filename||'')+':'+(e.lineno||'')+'\n';});
+addEventListener('unhandledrejection',e=>{const el=document.getElementById('err');if(el)el.textContent+='REJECT: '+((e.reason&&e.reason.message)||e.reason)+'\n';});
+</script>
 <script type="module" src="./src/game.js"></script>
 </body>
 </html>
