@@ -19,7 +19,7 @@ const path = require('path');
 // Configuration
 // ---------------------------------------------------------------------------
 const ROOT_DIR = path.resolve(__dirname, '..');
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const LEADERBOARD_FILE = path.join(DATA_DIR, 'leaderboard.json');
 
 function parseArgs(argv) {

@@ -1,0 +1,13 @@
+{
+  "name": "helios-fps-web",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Helios FPS Web — 3D browser FPS with Fortnite-style UI, ST6-HT1 ranked system, and zero-dep WebSocket multiplayer",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tests/verify_mp_and_game.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
