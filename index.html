@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Helios FPS — Web</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:#fff}
+  #game{position:fixed;inset:0}
+  canvas{display:block}
+  .hud{position:fixed;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.8);z-index:5}
+  #crosshair{left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;opacity:.95}
+  #hitmarker{left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;color:#ffd24d;opacity:0}
+  #topLeft{left:16px;top:14px;font-size:15px;line-height:1.5}
+  #topRight{right:16px;top:14px;text-align:right;font-size:15px;line-height:1.5}
+  #killfeed{right:16px;top:64px;text-align:right;font-size:13px;opacity:.92;line-height:1.6}
+  #bottomLeft{left:16px;bottom:18px;width:min(280px,42vw)}
+  .barLabel{font-size:11px;letter-spacing:.12em;opacity:.85}
+  .bar{height:12px;background:rgba(10,14,28,.75);border:1px solid rgba(255,255,255,.25);border-radius:4px;overflow:hidden;margin:2px 0 8px}
+  .bar>div{height:100%;transition:width .15s}
+  #shieldFill{background:#4db2ff}#healthFill{background:#59f273}
+  #bottomRight{right:16px;bottom:18px;text-align:right}
+  #weapon{color:#40f2e6;font-size:17px}
+  #ammo{font-size:36px;font-weight:700}
+  #prompt{left:50%;bottom:14px;transform:translateX(-50%);font-size:13px;opacity:.9;white-space:nowrap}
+  #banner{left:50%;top:32%;transform:translate(-50%,-50%);font-size:min(54px,10vw);font-weight:800;color:#ffd24d}
+  #damage{inset:0;background:radial-gradient(transparent 40%,rgba(220,20,20,.55));opacity:0;transition:opacity .1s}
+  #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:rgba(4,8,20,.45)}
+  #menuCard{background:rgba(6,12,28,.88);border:1px solid rgba(64,242,230,.45);border-radius:16px;padding:28px 34px;max-width:min(520px,92vw);text-align:center}
+  #menuCard h1{margin:0 0 4px;color:#40f2e6;letter-spacing:.06em}
+  .mapBtn{display:block;width:100%;margin:10px 0;padding:13px;font-size:17px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;cursor:pointer}
+  .mapBtn:hover,.mapBtn.sel{border-color:#40f2e6;background:rgba(64,242,230,.16)}
+  .small{font-size:13px;opacity:.85;line-height:1.55}
+  #touch{position:fixed;inset:0;z-index:6;display:none;touch-action:none}
+  .tbtn{position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:12px;pointer-events:none}
+  #stick{left:6vw;bottom:12vh;width:110px;height:110px}
+  @media (pointer:coarse){#touch{display:block}#prompt{display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="game"></div>
+<div class="hud" id="damage"></div>
+<div class="hud" id="crosshair">+</div>
+<div class="hud" id="hitmarker">✕</div>
+<div class="hud" id="topLeft"></div>
+<div class="hud" id="topRight"></div>
+<div class="hud" id="killfeed"></div>
+<div class="hud" id="bottomLeft">
+  <div class="barLabel">SHIELD</div><div class="bar"><div id="shieldFill"></div></div>
+  <div class="barLabel">HEALTH</div><div class="bar"><div id="healthFill"></div></div>
+</div>
+<div class="hud" id="bottomRight"><div id="weapon"></div><div id="ammo"></div></div>
+<div class="hud" id="prompt">WASD move · Shift sprint · Space jump · Ctrl crouch · LMB fire · RMB ADS · R reload · E loot · 1–5 weapons · M menu</div>
+<div class="hud" id="banner"></div>
+<div id="touch">
+  <div class="tbtn" id="stick">MOVE</div>
+  <div class="tbtn" data-btn="fire" style="right:6vw;bottom:16vh;width:84px;height:84px">FIRE</div>
+  <div class="tbtn" data-btn="jump" style="right:22vw;bottom:8vh">JUMP</div>
+  <div class="tbtn" data-btn="ads" style="right:6vw;bottom:34vh">ADS</div>
+  <div class="tbtn" data-btn="reload" style="right:24vw;bottom:24vh">RELOAD</div>
+</div>
+<div id="menu"><div id="menuCard">
+  <h1>HELIOS FPS</h1>
+  <div class="small">Choose your drop — original maps, bots, storm zone, loot tiers.</div>
+  <div id="maps"></div>
+  <div class="small">PC: WASD + mouse (click locks pointer) · Controller supported · Mobile: touch sticks/buttons, drag right side to aim</div>
+</div></div>
+<script type="module" src="./src/game.js"></script>
+</body>
+</html>
