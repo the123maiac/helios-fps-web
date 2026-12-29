@@ -34,3 +34,17 @@ design/data in Three.js so it runs anywhere with a link. See
 `docs/PLAN.md` for the multiplayer-server and WASM options and the
 publishing checklist. **Not published yet** — repo creation/hosting needs
 Elijah's approval.
+
+## Visuals & quality
+
+Procedural PBR kit (`src/visuals.js`) matching the Helios demo look:
+normal-mapped marble/limestone/stucco/roof-tile/cedar textures, fluted
+columns, arched walls, pediments, domes, heightmap terrain with rim hills
+and snow-capped mountains, instanced trees/grass/rocks, shader water and
+sky with drifting clouds, articulated bot characters, detailed gun models
+with gloved hands, muzzle flash, bloom + warm grade post.
+
+Graphics quality: menu buttons or `?q=low|medium|high` (default medium on
+touch devices, high on desktop). Low disables bloom and cuts
+grass/trees/clouds for weak phones. `?shot=<map_id>` renders a scenic
+screenshot pose; `?play=<map_id>` drops straight into a match.

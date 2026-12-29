@@ -31,6 +31,8 @@
   #menuCard h1{margin:0 0 4px;color:#e8bd63;letter-spacing:.06em}
   .mapBtn{display:block;width:100%;margin:10px 0;padding:13px;font-size:17px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;cursor:pointer}
   .mapBtn:hover,.mapBtn.sel{border-color:#e8bd63;background:rgba(217,169,79,.18)}
+  #quality button{margin:4px;padding:8px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;cursor:pointer}
+  #quality button.sel{border-color:#e8bd63;background:rgba(217,169,79,.25);color:#e8bd63}
   .small{font-size:13px;opacity:.85;line-height:1.55}
   #touch{position:fixed;inset:0;z-index:6;display:none;touch-action:none}
   .tbtn{position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:12px;pointer-events:none}
@@ -38,7 +40,7 @@
   @media (pointer:coarse){#touch{display:block}#prompt{display:none}}
 </style>
 <script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
 </script>
 </head>
 <body>
@@ -68,8 +70,13 @@
   <h1>HELIOS FPS</h1>
   <div class="small">Choose your drop — original maps, bots, storm zone, loot tiers.</div>
   <div id="maps"></div>
+  <div class="small" style="margin:8px 0 2px">Graphics quality</div>
+  <div id="quality"><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div>
   <div class="small">PC: WASD + mouse (click locks pointer) · Controller supported · Mobile: touch sticks/buttons, drag right side to aim</div>
 </div></div>
+<div id="err" style="position:fixed;left:8px;top:8px;z-index:99;color:#ff7766;font:13px monospace;white-space:pre-wrap;max-width:90vw"></div>
+<script>addEventListener('error',e=>{document.getElementById('err').textContent+='ERROR: '+(e.message||e.type)+' @ '+(e.filename||'')+':'+(e.lineno||'')+'\n';});
+addEventListener('unhandledrejection',e=>{document.getElementById('err').textContent+='REJECT: '+(e.reason&&e.reason.message||e.reason)+'\n';});</script>
 <script type="module" src="./src/game.js"></script>
 </body>
 </html>
